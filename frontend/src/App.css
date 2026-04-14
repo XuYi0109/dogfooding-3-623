@@ -19,6 +19,7 @@ body {
   height: 64px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -26,6 +27,26 @@ body {
   color: #1890ff;
   font-size: 24px;
   font-weight: 600;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-info span {
+  color: #666;
+  font-size: 14px;
+}
+
+.btn-logout {
+  background-color: #ff4d4f;
+  color: white;
+}
+
+.btn-logout:hover {
+  background-color: #ff7875;
 }
 
 .content {

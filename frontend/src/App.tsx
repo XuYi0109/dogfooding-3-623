@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { employeeApi } from './api/employeeApi';
 import { Employee } from './types/employee';
+import Login from './components/Login';
+import Register from './components/Register';
 import './App.css';
+
+type AuthView = 'login' | 'register' | 'main';
 
 function App() {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -10,22 +14,73 @@ function App() {
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [formData, setFormData] = useState<Partial<Employee>>({});
   const [message, setMessage] = useState('');
+  
+  const [authView, setAuthView] = useState<AuthView>('login');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState<string>('');
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const username = localStorage.getItem('username');
+    if (token && username) {
+      setIsAuthenticated(true);
+      setCurrentUser(username);
+      setAuthView('main');
+    }
+  }, []);
+
+  const handleLoginSuccess = (token: string, username: string) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('username', username);
+    setIsAuthenticated(true);
+    setCurrentUser(username);
+    setAuthView('main');
+  };
+
+  const handleRegisterSuccess = (token: string, username: string) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('username', username);
+    setIsAuthenticated(true);
+    setCurrentUser(username);
+    setAuthView('main');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    setIsAuthenticated(false);
+    setCurrentUser('');
+    setAuthView('login');
+    setEmployees([]);
+  };
+
+  const getAuthHeaders = (): Record<string, string> | undefined => {
+    const token = localStorage.getItem('token');
+    return token ? { 'Authorization': `Bearer ${token}` } : undefined;
+  };
 
   const fetchEmployees = async () => {
     setLoading(true);
     try {
-      const data = await employeeApi.getAllEmployees();
+      const data = await employeeApi.getAllEmployees(getAuthHeaders());
       setEmployees(data);
-    } catch (error) {
-      setMessage('获取员工数据失败');
+    } catch (error: any) {
+      if (error.message?.includes('401') || error.message?.includes('403')) {
+        handleLogout();
+        setMessage('登录已过期，请重新登录');
+      } else {
+        setMessage('获取员工数据失败');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchEmployees();
-  }, []);
+    if (isAuthenticated) {
+      fetchEmployees();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (message) {
@@ -49,7 +104,7 @@ function App() {
   const handleDelete = async (id: number) => {
     if (window.confirm('确定要删除该员工信息吗？')) {
       try {
-        await employeeApi.deleteEmployee(id);
+        await employeeApi.deleteEmployee(id, getAuthHeaders());
         setMessage('删除成功');
         fetchEmployees();
       } catch (error) {
@@ -62,10 +117,10 @@ function App() {
     e.preventDefault();
     try {
       if (editingEmployee) {
-        await employeeApi.updateEmployee(editingEmployee.id, formData as Employee);
+        await employeeApi.updateEmployee(editingEmployee.id, formData as Employee, getAuthHeaders());
         setMessage('更新成功');
       } else {
-        await employeeApi.createEmployee(formData as Omit<Employee, 'id'>);
+        await employeeApi.createEmployee(formData as Omit<Employee, 'id'>, getAuthHeaders());
         setMessage('添加成功');
       }
       setShowModal(false);
@@ -85,10 +140,34 @@ function App() {
     return new Date(date).toLocaleDateString('zh-CN');
   };
 
+  if (authView === 'login') {
+    return (
+      <Login
+        onLoginSuccess={handleLoginSuccess}
+        onSwitchToRegister={() => setAuthView('register')}
+      />
+    );
+  }
+
+  if (authView === 'register') {
+    return (
+      <Register
+        onRegisterSuccess={handleRegisterSuccess}
+        onSwitchToLogin={() => setAuthView('login')}
+      />
+    );
+  }
+
   return (
     <div className="app">
       <header className="header">
         <h1>员工管理系统</h1>
+        <div className="user-info">
+          <span>欢迎, {currentUser}</span>
+          <button className="btn btn-logout" onClick={handleLogout}>
+            退出登录
+          </button>
+        </div>
       </header>
 
       <main className="content">

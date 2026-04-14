@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { employeeApi } from './api/employeeApi';
 import { Employee } from './types/employee';
 import './App.css';
@@ -10,6 +11,14 @@ function App() {
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [formData, setFormData] = useState<Partial<Employee>>({});
   const [message, setMessage] = useState('');
+  const navigate = useNavigate();
+  const username = localStorage.getItem('username');
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    navigate('/login');
+  };
 
   const fetchEmployees = async () => {
     setLoading(true);
@@ -89,6 +98,12 @@ function App() {
     <div className="app">
       <header className="header">
         <h1>员工管理系统</h1>
+        <div className="user-info">
+          <span>欢迎, {username}</span>
+          <button className="btn btn-logout" onClick={handleLogout}>
+            退出登录
+          </button>
+        </div>
       </header>
 
       <main className="content">

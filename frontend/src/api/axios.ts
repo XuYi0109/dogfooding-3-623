@@ -1,8 +1,18 @@
-const baseURL = '/api';
+const baseURL = 'http://localhost:8080/api';
+
+const getAuthHeaders = (): HeadersInit => {
+  const token = localStorage.getItem('token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+  };
+};
 
 export const apiClient = {
   async get<T>(url: string): Promise<{ data: T }> {
-    const response = await fetch(baseURL + url);
+    const response = await fetch(baseURL + url, {
+      headers: getAuthHeaders(),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -13,13 +23,12 @@ export const apiClient = {
   async post<T>(url: string, body: any): Promise<{ data: T }> {
     const response = await fetch(baseURL + url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      throw new Error(errorText || `HTTP error! status: ${response.status}`);
     }
     const data = await response.json();
     return { data };
@@ -28,9 +37,7 @@ export const apiClient = {
   async put<T>(url: string, body: any): Promise<{ data: T }> {
     const response = await fetch(baseURL + url, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(body),
     });
     if (!response.ok) {
@@ -43,9 +50,18 @@ export const apiClient = {
   async delete(url: string): Promise<void> {
     const response = await fetch(baseURL + url, {
       method: 'DELETE',
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
   },
+};
+
+export default {
+  baseURL,
+  get: apiClient.get,
+  post: apiClient.post,
+  put: apiClient.put,
+  delete: apiClient.delete,
 };

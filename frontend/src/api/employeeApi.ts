@@ -1,28 +1,65 @@
-import { apiClient } from './axios';
 import { Employee } from '../types/employee';
 
+const baseURL = '/api';
+
 export const employeeApi = {
-  getAllEmployees: async (): Promise<Employee[]> => {
-    const response = await apiClient.get('/employees');
-    return response.data as Employee[];
+  getAllEmployees: async (headers?: Record<string, string>): Promise<Employee[]> => {
+    const response = await fetch(`${baseURL}/employees`, {
+      headers: headers,
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
   },
 
-  getEmployeeById: async (id: number): Promise<Employee> => {
-    const response = await apiClient.get(`/employees/${id}`);
-    return response.data as Employee;
+  getEmployeeById: async (id: number, headers?: Record<string, string>): Promise<Employee> => {
+    const response = await fetch(`${baseURL}/employees/${id}`, {
+      headers: headers,
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
   },
 
-  createEmployee: async (employee: Omit<Employee, 'id'>): Promise<Employee> => {
-    const response = await apiClient.post('/employees', employee);
-    return response.data as Employee;
+  createEmployee: async (employee: Omit<Employee, 'id'>, headers?: Record<string, string>): Promise<Employee> => {
+    const response = await fetch(`${baseURL}/employees`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify(employee),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
   },
 
-  updateEmployee: async (id: number, employee: Employee): Promise<Employee> => {
-    const response = await apiClient.put(`/employees/${id}`, employee);
-    return response.data as Employee;
+  updateEmployee: async (id: number, employee: Employee, headers?: Record<string, string>): Promise<Employee> => {
+    const response = await fetch(`${baseURL}/employees/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify(employee),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
   },
 
-  deleteEmployee: async (id: number): Promise<void> => {
-    await apiClient.delete(`/employees/${id}`);
+  deleteEmployee: async (id: number, headers?: Record<string, string>): Promise<void> => {
+    const response = await fetch(`${baseURL}/employees/${id}`, {
+      method: 'DELETE',
+      headers: headers,
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
   },
 };

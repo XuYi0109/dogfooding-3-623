@@ -20,5 +20,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        transaction:
+          jta:
+            platform: org.hibernate.engine.transaction.jta.platform.internal.NoJtaPlatform
   jackson:
     default-property-inclusion: non_null
